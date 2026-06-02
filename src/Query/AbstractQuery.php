@@ -47,9 +47,9 @@ abstract class AbstractQuery implements QueryInterface
     /**
      * @throws ParameterException
      */
-    public function addWith(QueryInterface $query, array|string $table): static
+    public function addWith(QueryInterface $query, array|string $table, bool $quote = false): static
     {
-        $this->with[] = sprintf('%s AS (%s)', $this->getQuote($table), $query->getQuery());
+        $this->with[] = sprintf('%s AS (%s)', $this->getQuote($table, $quote), $query->getQuery());
 
         foreach ($query->getParameters() as $parameter) {
             $this->addParameter($parameter->getName(), $parameter->getData(), $parameter->getType());
@@ -67,28 +67,28 @@ abstract class AbstractQuery implements QueryInterface
 
     public function addSelect(array|string $field, ?string $alias = null, bool $quote = false): static
     {
-        $this->select[] = null === $alias ? $this->getQuote($field, $quote) : sprintf('%s AS %s', $this->getQuote($field, $quote), $alias);
+        $this->select[] = null === $alias ? $this->getQuote($field, $quote) : sprintf('%s AS %s', $this->getQuote($field, $quote), $this->getQuote($alias, $quote));
 
         return $this;
     }
 
     public function from(array|string $table, string $alias, bool $quote = false): static
     {
-        $this->from = sprintf('%s AS %s', $this->getQuote($table, $quote), $alias);
+        $this->from = sprintf('%s AS %s', $this->getQuote($table, $quote), $this->getQuote($alias, $quote));
 
         return $this;
     }
 
     public function innerJoin(array|string $table, string $alias, array $conditions, bool $quote = false): static
     {
-        $this->join[] = sprintf('INNER JOIN %s AS %s ON %s', $this->getQuote($table, $quote), $alias, $this->getCondition($conditions));
+        $this->join[] = sprintf('INNER JOIN %s AS %s ON %s', $this->getQuote($table, $quote), $this->getQuote($alias, $quote), $this->getCondition($conditions));
 
         return $this;
     }
 
     public function leftJoin(array|string $table, string $alias, array $conditions, bool $quote = false): static
     {
-        $this->join[] = sprintf('LEFT JOIN %s AS %s ON %s', $this->getQuote($table, $quote), $alias, $this->getCondition($conditions));
+        $this->join[] = sprintf('LEFT JOIN %s AS %s ON %s', $this->getQuote($table, $quote), $this->getQuote($alias, $quote), $this->getCondition($conditions));
 
         return $this;
     }
@@ -148,7 +148,7 @@ abstract class AbstractQuery implements QueryInterface
 
     public function addOrderBy(array|string $field, ?string $direction = null, bool $quote = false): static
     {
-        $this->orderBy[] = null === $direction ? $this->getQuote($field) : sprintf('%s %s', $this->getQuote($field), $direction);
+        $this->orderBy[] = null === $direction ? $this->getQuote($field, $quote) : sprintf('%s %s', $this->getQuote($field, $quote), $direction);
 
         return $this;
     }
